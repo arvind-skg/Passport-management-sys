@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="home-container">
+    <section class="hero">
+        <h1>Welcome to Passport Management System</h1>
+        <p>Streamlined passport issuance and management with intelligent automation</p>
+    </section>
+
+    <section class="features">
+        <h2>Key Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3>📋 Applicant Registration</h3>
+                <p>Easy and quick registration process for new applicants with address management.</p>
+            </div>
+            <div class="feature-card">
+                <h3>📝 Application Submission</h3>
+                <p>Submit passport applications for Fresh, Renewal, or Tatkal categories.</p>
+            </div>
+            <div class="feature-card">
+                <h3>✅ Document Verification</h3>
+                <p>Automated document verification workflow with status tracking.</p>
+            </div>
+            <div class="feature-card">
+                <h3>👨‍💼 Smart Officer Assignment</h3>
+                <p>Automatic assignment based on workload and capacity management.</p>
+            </div>
+            <div class="feature-card">
+                <h3>📊 Analytics Dashboard</h3>
+                <p>Real-time analytics on application distribution and officer workload.</p>
+            </div>
+            <div class="feature-card">
+                <h3>🛂 Passport Generation</h3>
+                <p>Generate unique passport numbers and manage issuance.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="quick-actions">
+        <h2>Quick Actions</h2>
+        <div class="actions-grid">
+            <a href="/applicant/register" class="action-btn btn-primary">Register New Applicant</a>
+            <a href="/application/submit" class="action-btn btn-primary">Submit Application</a>
+            <a href="/search" class="action-btn btn-secondary">Search Application</a>
+            <a href="/dashboard" class="action-btn btn-secondary">View Dashboard</a>
+        </div>
+    </section>
+
+    <section class="info">
+        <h2>About PMS</h2>
+        <p>
+            The Passport Management System (PMS) is a comprehensive database-driven web application 
+            designed to efficiently manage the complete lifecycle of passport issuance. Built with PostgreSQL 
+            and Flask, it ensures scalability, consistency, and ease of use.
+        </p>
+    </section>
+</div>
+{% endblock %}

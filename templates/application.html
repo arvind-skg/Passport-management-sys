@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="application-container">
+    <h1>Submit Passport Application</h1>
+    
+    <form id="applicationForm" class="form">
+        <div class="form-section">
+            <h2>Application Details</h2>
+            
+            <div class="form-group">
+                <label for="applicantId">Applicant ID *</label>
+                <input type="number" id="applicantId" name="applicantId" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="psoId">Select Passport Seva Office *</label>
+                <select id="psoId" name="psoId" required>
+                    <option value="">Select PSO</option>
+                    <!-- Options will be populated by JavaScript -->
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="passportType">Passport Type *</label>
+                <select id="passportType" name="passportType" required>
+                    <option value="">Select Type</option>
+                    <option value="Fresh">Fresh</option>
+                    <option value="Renewal">Renewal</option>
+                    <option value="Tatkal">Tatkal</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="remarks">Remarks/Notes</label>
+                <textarea id="remarks" name="remarks" rows="4" placeholder="Any additional information..."></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Submit Application</button>
+            <button type="reset" class="btn btn-secondary">Clear</button>
+        </div>
+    </form>
+
+    <div id="message" class="message" style="display:none;"></div>
+</div>
+
+<script>
+// Load PSOs
+async function loadPSOs() {
+    try {
+        const response = await fetch('/api/pso/list');
+        const result = await response.json();
+        
+        const psoSelect = document.getElementById('psoId');
+        result.psos.forEach(pso => {
+            const option = document.createElement('option');
+            option.value = pso.pso_id;
+            option.textContent = `${pso.pso_name} - ${pso.pso_location}`;
+            psoSelect.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Error loading PSOs:', error);
+    }
+}
+
+// Submit application
+document.getElementById('applicationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = {
+        applicant_id: parseInt(document.getElementById('applicantId').value),
+        pso_id: parseInt(document.getElementById('psoId').value),
+        passport_type: document.getElementById('passportType').value,
+        remarks: document.getElementById('remarks').value
+    };
+    
+    try {
+        const response = await fetch('/api/application/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const result = await response.json();
+        const messageDiv = document.getElementById('message');
+        
+        if (result.success) {
+            messageDiv.className = 'message success';
+            messageDiv.innerHTML = `
+                <p>✓ Application submitted successfully!</p>
+                <p>Application ID: <strong>${result.application_id}</strong></p>
+                <p>Assigned Officer: <strong>${result.assigned_officer || 'Not assigned yet'}</strong></p>
+                <p>Estimated Completion: <strong>${result.estimated_completion}</strong></p>
+            `;
+            document.getElementById('applicationForm').reset();
+        } else {
+            messageDiv.className = 'message error';
+            messageDiv.textContent = `✗ Error: ${result.error}`;
+        }
+        messageDiv.style.display = 'block';
+    } catch (error) {
+        console.error('Error:', error);
+        const messageDiv = document.getElementById('message');
+        messageDiv.className = 'message error';
+        messageDiv.textContent = 'An error occurred while submitting the application.';
+        messageDiv.style.display = 'block';
+    }
+});
+
+// Load PSOs on page load
+document.addEventListener('DOMContentLoaded', loadPSOs);
+</script>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>System Dashboard</h1>
+    
+    <div class="dashboard-grid">
+        <div class="dashboard-card">
+            <h3>📊 Overall Statistics</h3>
+            <div id="stats" class="stats-content">
+                Loading...
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📋 Application Status Distribution</h3>
+            <canvas id="statusChart"></canvas>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>🎯 Passport Type Distribution</h3>
+            <canvas id="typeChart"></canvas>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>👨‍💼 Officer Workload</h3>
+            <div id="workload" class="workload-content">
+                Loading...
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-card full-width">
+        <h3>🏢 PSO Performance</h3>
+        <div id="psoPerformance" class="pso-performance">
+            Loading...
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+<script>
+async function loadDashboard() {
+    try {
+        // Load statistics
+        const appResponse = await fetch('/api/application/list/all');
+        const appData = await appResponse.json();
+        
+        const workloadResponse = await fetch('/api/application/analytics/workload');
+        const workloadData = await workloadResponse.json();
+        
+        const distResponse = await fetch('/api/application/analytics/distribution');
+        const distData = await distResponse.json();
+        
+        displayStats(appData);
+        displayWorkload(workloadData);
+        displayCharts(distData);
+        displayPSOPerformance();
+    } catch (error) {
+        console.error('Error loading dashboard:', error);
+    }
+}
+
+function displayStats(data) {
+    const statusCounts = {};
+    data.applications.forEach(app => {
+        statusCounts[app.application_status] = (statusCounts[app.application_status] || 0) + 1;
+    });
+    
+    const html = `
+        <p><strong>Total Applications:</strong> ${data.count}</p>
+        ${Object.entries(statusCounts).map(([status, count]) => 
+            `<p><strong>${status}:</strong> ${count}</p>`
+        ).join('')}
+    `;
+    
+    document.getElementById('stats').innerHTML = html;
+}
+
+function displayWorkload(data) {
+    const html = `
+        <table class="workload-table">
+            <tr>
+                <th>Officer Name</th>
+                <th>Current Workload</th>
+                <th>Max Capacity</th>
+                <th>Utilization</th>
+            </tr>
+            ${data.workload_data.map(officer => `
+                <tr>
+                    <td>${officer.officer_name}</td>
+                    <td>${officer.current_workload}</td>
+                    <td>${officer.max_capacity}</td>
+                    <td>
+                        <div class="progress-bar">
+                            <div class="progress" style="width: ${officer.utilization_percentage}%">
+                                ${Math.round(officer.utilization_percentage)}%
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `).join('')}
+        </table>
+    `;
+    
+    document.getElementById('workload').innerHTML = html;
+}
+
+function displayCharts(data) {
+    // Status distribution chart
+    const statusLabels = Object.keys(data.distribution[1] || {});
+    const statusCounts = Object.values(data.distribution[1] || {});
+    
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'pie',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusCounts,
+                backgroundColor: [
+                    '#FF6384',
+                    '#36A2EB',
+                    '#FFCE56',
+                    '#4BC0C0',
+                    '#9966FF',
+                    '#FF9F40'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+async function displayPSOPerformance() {
+    try {
+        const response = await fetch('/api/pso/list');
+        const data = await response.json();
+        
+        const html = `
+            <table class="pso-table">
+                <tr>
+                    <th>PSO Name</th>
+                    <th>Location</th>
+                    <th>Officers</th>
+                    <th>Applications</th>
+                    <th>Contact</th>
+                </tr>
+                ${data.psos.map(pso => `
+                    <tr>
+                        <td><strong>${pso.pso_name}</strong></td>
+                        <td>${pso.pso_location}</td>
+                        <td>${pso.officers_count}</td>
+                        <td>${pso.applications_count}</td>
+                        <td>${pso.contact_phone}</td>
+                    </tr>
+                `).join('')}
+            </table>
+        `;
+        
+        document.getElementById('psoPerformance').innerHTML = html;
+    } catch (error) {
+        console.error('Error loading PSO performance:', error);
+    }
+}
+
+// Load dashboard on page load
+document.addEventListener('DOMContentLoaded', loadDashboard);
+</script>
+{% endblock %}

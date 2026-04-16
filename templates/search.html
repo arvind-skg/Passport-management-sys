@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="search-container">
+    <h1>Search & Track</h1>
+    
+    <div class="search-section">
+        <h2>Search Application</h2>
+        
+        <div class="search-form">
+            <div class="form-group">
+                <label for="applicationId">Application ID</label>
+                <input type="number" id="applicationId" placeholder="Enter Application ID">
+                <button type="button" class="btn btn-primary" onclick="searchApplication()">Search</button>
+            </div>
+        </div>
+
+        <div id="applicationResult" class="result-container" style="display:none;">
+            <!-- Results will be populated here -->
+        </div>
+    </div>
+
+    <div class="search-section">
+        <h2>Search Applicant</h2>
+        
+        <div class="search-form">
+            <div class="form-group">
+                <label for="applicantEmail">Email</label>
+                <input type="email" id="applicantEmail" placeholder="Enter Email">
+            </div>
+            <div class="form-group">
+                <label for="applicantAadhar">OR Aadhar Number</label>
+                <input type="text" id="applicantAadhar" placeholder="Enter Aadhar (12 digits)" maxlength="12">
+            </div>
+            <button type="button" class="btn btn-primary" onclick="searchApplicant()">Search</button>
+        </div>
+
+        <div id="applicantResult" class="result-container" style="display:none;">
+            <!-- Results will be populated here -->
+        </div>
+    </div>
+
+    <div class="search-section">
+        <h2>Search Passport</h2>
+        
+        <div class="search-form">
+            <div class="form-group">
+                <label for="passportNumber">Passport Number</label>
+                <input type="text" id="passportNumber" placeholder="Enter Passport Number">
+                <button type="button" class="btn btn-primary" onclick="searchPassport()">Search</button>
+            </div>
+        </div>
+
+        <div id="passportResult" class="result-container" style="display:none;">
+            <!-- Results will be populated here -->
+        </div>
+    </div>
+</div>
+
+<script>
+async function searchApplication() {
+    const appId = document.getElementById('applicationId').value;
+    if (!appId) {
+        alert('Please enter Application ID');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/application/${appId}`);
+        const result = await response.json();
+        
+        if (response.ok) {
+            displayApplicationResult(result);
+        } else {
+            document.getElementById('applicationResult').innerHTML = '<p class="error">Application not found</p>';
+            document.getElementById('applicationResult').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error searching application');
+    }
+}
+
+async function searchApplicant() {
+    const email = document.getElementById('applicantEmail').value;
+    const aadhar = document.getElementById('applicantAadhar').value;
+    
+    if (!email && !aadhar) {
+        alert('Please enter Email or Aadhar Number');
+        return;
+    }
+    
+    try {
+        const params = new URLSearchParams();
+        if (email) params.append('email', email);
+        if (aadhar) params.append('aadhar', aadhar);
+        
+        const response = await fetch(`/api/applicant/search?${params}`);
+        const result = await response.json();
+        
+        if (result.count > 0) {
+            displayApplicantResult(result);
+        } else {
+            document.getElementById('applicantResult').innerHTML = '<p class="error">No applicants found</p>';
+            document.getElementById('applicantResult').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error searching applicant');
+    }
+}
+
+async function searchPassport() {
+    const passportNum = document.getElementById('passportNumber').value;
+    if (!passportNum) {
+        alert('Please enter Passport Number');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/passport/search?passport_number=${passportNum}`);
+        const result = await response.json();
+        
+        if (result.count > 0) {
+            displayPassportResult(result);
+        } else {
+            document.getElementById('passportResult').innerHTML = '<p class="error">Passport not found</p>';
+            document.getElementById('passportResult').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error searching passport');
+    }
+}
+
+function displayApplicationResult(app) {
+    const html = `
+        <div class="result-card">
+            <h3>Application #${app.application_id}</h3>
+            <table class="result-table">
+                <tr><td><strong>Applicant:</strong></td><td>${app.applicant_name}</td></tr>
+                <tr><td><strong>Status:</strong></td><td><span class="status-badge">${app.application_status}</span></td></tr>
+                <tr><td><strong>Type:</strong></td><td>${app.passport_type}</td></tr>
+                <tr><td><strong>Submitted:</strong></td><td>${app.submission_date}</td></tr>
+                <tr><td><strong>Estimated Completion:</strong></td><td>${app.estimated_completion_date}</td></tr>
+                <tr><td><strong>Priority:</strong></td><td>${app.priority_score}</td></tr>
+            </table>
+            <div class="documents-section">
+                <h4>Documents Status:</h4>
+                <ul>
+                    ${app.documents.map(doc => `<li>${doc.document_type}: <strong>${doc.document_status}</strong></li>`).join('')}
+                </ul>
+            </div>
+        </div>
+    `;
+    document.getElementById('applicationResult').innerHTML = html;
+    document.getElementById('applicationResult').style.display = 'block';
+}
+
+function displayApplicantResult(result) {
+    const html = `
+        <div class="result-card">
+            <h3>Found ${result.count} Applicant(s)</h3>
+            ${result.applicants.map(app => `
+                <div class="applicant-info">
+                    <p><strong>${app.first_name} ${app.last_name}</strong> (ID: ${app.applicant_id})</p>
+                    <p>Email: ${app.email}</p>
+                    <p>Phone: ${app.phone}</p>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    document.getElementById('applicantResult').innerHTML = html;
+    document.getElementById('applicantResult').style.display = 'block';
+}
+
+function displayPassportResult(result) {
+    const html = `
+        <div class="result-card">
+            <h3>Found ${result.count} Passport(s)</h3>
+            ${result.passports.map(pass => `
+                <div class="passport-info">
+                    <p><strong>Passport #: ${pass.passport_number}</strong></p>
+                    <p>Issued: ${pass.issue_date}</p>
+                    <p>Expires: ${pass.expiry_date}</p>
+                    <p>Status: <span class="status-badge">${pass.status}</span></p>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    document.getElementById('passportResult').innerHTML = html;
+    document.getElementById('passportResult').style.display = 'block';
+}
+</script>
+{% endblock %}
